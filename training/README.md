@@ -1,6 +1,6 @@
 # Fine-tuning the landscaping checkpoint
 
-`train_text_to_image.py` is the Hugging Face Diffusers text-to-image fine-tuning script (Diffusers 0.28 dev). It freezes the VAE and CLIP text encoder and fine-tunes the U-Net with the standard noise-prediction loss.
+`train_text_to_image.py` is the Hugging Face Diffusers text-to-image fine-tuning script (Diffusers 0.28 dev). It freezes the VAE and CLIP text encoder and fine-tunes the U-Net with the diffusion loss, using the scheduler's prediction type (v-prediction for `stabilityai/stable-diffusion-2`).
 
 ## Data
 

@@ -20,7 +20,7 @@ The core is **masked image-to-image inpainting** with a Stable Diffusion checkpo
 1. **Input preparation.** The uploaded image and the user-drawn mask are resized to 512×512 (`backend/imagemodel.py`). The mask marks the region to regenerate; unmasked pixels are kept.
 2. **Style prompt.** Each of the seven garden styles (Native Australian, Coastal, Tropical, Cottage, Formal, Modern Australian, Desert) maps to a detailed prompt template describing plant species, hard-landscaping elements and composition (`backend/promts.py`). A long negative prompt excludes people, animals, vehicles, buildings and water features so the model focuses on the landscaping itself.
 3. **Masked generation.** The image, mask and prompts are sent to a Stable Diffusion img2img endpoint (`/sdapi/v1/img2img`, Automatic1111 API) running the fine-tuned checkpoint, with `denoising_strength = 0.80`, `cfg_scale = 9`, 120 steps, Euler sampler, `inpainting_fill = 1` (original content as initialisation).
-4. **Upscale pass.** The result goes through a second low-denoise pass (`denoising_strength = 0.05`, 80 steps) with the SD-Upscale script and R-ESRGAN 4x+ at 2× to sharpen detail.
+4. **Upscale pass.** The 512×512 result is enlarged 2× to 1024×1024 with Lanczos resampling, followed by light PIL smoothing and sharpening. An SD-Upscale pass (R-ESRGAN 4x+ at 2×, then img2img at `denoising_strength = 0.05`, 80 steps) is prepared in `backend/imagemodel.py` but disabled.
 5. **Storage and iteration.** Outputs are stored on S3 and recorded in PostgreSQL so users can revisit, re-mask and re-edit previous results.
 
 ## The fine-tuned model
@@ -32,7 +32,7 @@ The checkpoint (`stabilityai-sd2-landscaper-v0-7`) was produced with the Hugging
 | Base model | `stabilityai/stable-diffusion-2` |
 | Data | 433 captioned landscape images, Hugging Face ImageFolder format; each caption describes the visible landscaping elements |
 | Trained component | U-Net denoiser only (VAE and CLIP text encoder frozen) |
-| Objective | Standard diffusion noise-prediction loss conditioned on captions |
+| Objective | Diffusion loss conditioned on captions, using the base model's v-prediction parameterisation |
 | Resolution | 512×512, centre crop, random horizontal flip |
 | Steps | 500 optimisation steps |
 | Batch | 1 per device × 4 gradient-accumulation steps (effective batch 4, single GPU) |
